@@ -3,15 +3,6 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-  <!-- 在微信外（包括右上角菜单“在浏览器打开”）直接跳转到原站，避免浏览器里继续套一层加载页 -->
-  <script>
-    (function () {
-      var inWeChat = /MicroMessenger/i.test(navigator.userAgent || '');
-      var stay = location.protocol === 'file:' || /[?&](stay|preview|debug)=1/.test(location.search);
-      if (!inWeChat && !stay) location.replace('https://fans.moya.dpdns.org:12525/');
-    })();
-  </script>
-
   <!-- ============ 微信分享卡片配置区（改这里） ============ -->
   <title>茉琊的麦芽糖小铺</title>
   <meta property="og:type" content="website">
@@ -63,34 +54,75 @@
     #stage { position: fixed; inset: 0; z-index: 10; overflow: hidden; pointer-events: none; }
     #stage.done { display: none; }
 
-    /* 屏幕正上方居中小提示：不起眼、不拦事件，过场结束后淡入 */
+    /* ===== 顶部居中提示：先大弹窗显示，3s 后收缩成小胶囊；点击复制后再以大弹窗反馈 ===== */
     #browserTip {
       position: fixed;
       left: 50%;
       top: calc(10px + env(safe-area-inset-top, 0px));
       z-index: 9;
-      display: inline-flex; align-items: center; gap: 5px;
-      max-width: calc(100vw - 20px);
-      padding: 5px 10px;
-      border: 1px solid rgba(43, 92, 67, .14);
+      width: 0; height: 0;
+      padding: 0;
+      border: 1px solid rgba(43, 92, 67, .12);
       border-radius: 999px;
-      background: rgba(255, 252, 244, .82);
-      -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
-      -webkit-appearance: none; appearance: none; outline: none; cursor: pointer;
+      background: rgba(255, 252, 244, .86);
+      -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+      box-shadow: 0 4px 14px rgba(34, 60, 44, .08);
       color: #5a7465;
       font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
-      font-size: 11px; line-height: 1.2; letter-spacing: .02em;
-      white-space: nowrap;
-      box-shadow: 0 2px 8px rgba(34, 60, 44, .06);
+      -webkit-appearance: none; appearance: none; outline: none;
+      overflow: hidden; cursor: pointer;
+      -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
       opacity: 0; pointer-events: none;
-      transform: translate(-50%, -6px);
-      transition: opacity .45s ease, transform .45s ease, background .2s ease, color .2s ease;
+      transform: translate(-50%, -8px) scale(.94);
+      transform-origin: 50% 0;
+      transition:
+        width .5s cubic-bezier(.22,.9,.26,1),
+        height .5s cubic-bezier(.22,.9,.26,1),
+        border-radius .5s cubic-bezier(.22,.9,.26,1),
+        background .3s ease, box-shadow .3s ease, border-color .3s ease,
+        opacity .32s ease, transform .42s cubic-bezier(.2,1.25,.35,1);
+      will-change: width, height, transform, opacity;
     }
-    #browserTip.show { opacity: .68; pointer-events: auto; transform: translate(-50%, 0); }
-    #browserTip:active { opacity: 1; background: rgba(255, 255, 255, .96); color: #2b6b49; }
-    #browserTip.copied { opacity: 1; color: #23704a; background: rgba(233, 250, 238, .96); border-color: rgba(43, 140, 92, .22); }
+    #browserTip.show { opacity: .7; pointer-events: auto; transform: translate(-50%, 0) scale(1); }
+    #browserTip.show.big {
+      opacity: .97;
+      background: rgba(255, 253, 248, .97);
+      box-shadow: 0 12px 30px rgba(34, 60, 44, .16), 0 2px 6px rgba(34, 60, 44, .06);
+    }
+    #browserTip:active { filter: brightness(.985); }
+    .tip-dot { flex: none; display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: #79c295; }
+    .tip-face {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .26s ease, transform .34s cubic-bezier(.22,.9,.26,1);
+    }
+    .tip-face.on { opacity: 1; }
+    /* 小胶囊：居中一行 */
+    .tip-face.small {
+      left: 50%; top: 50%;
+      display: flex; align-items: center; gap: 5px;
+      padding: 5px 10px;
+      white-space: nowrap;
+      font-size: 11px; line-height: 1.2; letter-spacing: .02em;
+      transform: translate(-50%, -50%) scale(.86);
+    }
+    .tip-face.small.on { transform: translate(-50%, -50%) scale(1); }
+    /* 大弹窗：标题 + 说明两行 */
+    .tip-face.big {
+      left: 0; top: 0;
+      padding: 12px 15px 13px;
+      transform: translateY(6px) scale(.97);
+    }
+    .tip-face.big.on { transform: translateY(0) scale(1); }
+    .tip-big-title {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 14px; font-weight: 600; line-height: 1.35; color: #2f6046;
+      letter-spacing: .01em;
+    }
+    .tip-big-desc { margin-top: 4px; font-size: 12px; line-height: 1.55; color: #63796c; }
+    #browserTip.copied .tip-big-title { color: #23704a; }
     #browserTip.copied .tip-dot { background: #2f9d64; }
-    #browserTip .tip-dot { flex: none; width: 5px; height: 5px; border-radius: 50%; background: #79c295; }
 
     #curtain {
       position: absolute; inset: 0;
@@ -519,10 +551,16 @@
     referrerpolicy="no-referrer-when-downgrade"
   ></iframe>
 
-  <!-- 右下角小提示：点击复制原站链接，提示用浏览器打开；不遮挡页面主要操作 -->
-  <button id="browserTip" type="button">
-    <i class="tip-dot" aria-hidden="true"></i><span id="tipText">使用浏览器打开效果更佳</span>
-  </button>
+  <!-- 顶部居中提示：先大弹窗显示，3s 后收缩成小胶囊；点击复制后再以大弹窗反馈 -->
+  <div id="browserTip" role="button" tabindex="0" aria-live="polite">
+    <div class="tip-face small on">
+      <i class="tip-dot" aria-hidden="true"></i><span id="tipSmallText">使用浏览器打开效果更佳</span>
+    </div>
+    <div class="tip-face big">
+      <div class="tip-big-title"><i class="tip-dot" aria-hidden="true"></i><span id="tipBigTitle">使用浏览器打开效果更佳</span></div>
+      <div class="tip-big-desc" id="tipBigDesc">点此复制链接，或点击右上角“···”选择“在浏览器打开”</div>
+    </div>
+  </div>
 
   <div id="stage" aria-hidden="true">
     <div id="curtain">
@@ -607,7 +645,10 @@
 
       var frame = document.getElementById('frame');
       var browserTip = document.getElementById('browserTip');
-      var tipText = document.getElementById('tipText');
+      var IN_WECHAT = /MicroMessenger/i.test(navigator.userAgent || '');
+      var STAY_PREVIEW = location.protocol === 'file:' || /[?&](stay|preview|debug)=1/.test(location.search);
+      var OUT_REDIRECT = !IN_WECHAT && !STAY_PREVIEW;
+      var TARGET_URL = frame.getAttribute('src') || frame.src;
       var stage = document.getElementById('stage');
       var curtain = document.getElementById('curtain');
       var line1El = document.getElementById('line1');
@@ -1251,8 +1292,11 @@
         }
         shadowActive = []; shadowPendingAdds.length = 0;
         leafList = null;
-        if (CONFIG.DEBUG) location.reload();
-        else { stage.classList.add('done'); browserTip.classList.add('show'); }
+        if (CONFIG.DEBUG) { location.reload(); return; }
+        stage.classList.add('done');
+        // 浏览器中打开（含微信右上角“在浏览器打开”）：先放完整个过渡动画，再跳到正确链接
+        if (OUT_REDIRECT) { location.replace(TARGET_URL); return; }
+        startBrowserTip();
       }
       function startWipe() {
         if (revealed) return;
@@ -1317,13 +1361,27 @@
       else if (frame.attachEvent) frame.attachEvent('onload', onFrameLoad);
       setTimeout(function () { frameLoaded = true; tryReveal(); }, CONFIG.MAX_WAIT_MS * TS);
 
-      /* ---------- 右下角小提示：点击复制原站链接，提示到浏览器打开 ---------- */
-      (function () {
-        var TARGET_LINK = frame.getAttribute('src') || frame.src;
-        var TIP_TEXT = '使用浏览器打开效果更佳';
-        var tipTimer = null;
+      /* ---------- 顶部提示：初始大弹窗 → 3s 收缩为小胶囊；点击复制后再用大弹窗反馈 ---------- */
+      function startBrowserTip() {
+        var tip = browserTip;
+        var faceSmall = tip.querySelector('.tip-face.small');
+        var faceBig = tip.querySelector('.tip-face.big');
+        var bigTitleEl = document.getElementById('tipBigTitle');
+        var bigDescEl = document.getElementById('tipBigDesc');
+        var timer = null;
+        var phase = 'hidden';             // hidden | big | small
+        var copiedFlag = false;
 
-        function copyText(text, cb) {
+        var INIT_TITLE = '使用浏览器打开效果更佳';
+        var INIT_DESC = '点此复制链接，或点击右上角“···”选择“在浏览器打开”';
+        var DONE_TITLE = '已复制链接，去浏览器打开';
+        var DONE_DESC = '或点击右上角“···”选择“在浏览器打开”';
+        var FAIL_TITLE = '复制失败，请手动复制链接';
+        var FAIL_DESC = '或点击右上角“···”选择“在浏览器打开”';
+        var BIG_HOLD = 3000;              // 大弹窗停留时长：初始 3s，复制反馈同样 3s
+        var BORDER = 2;                   // 容器 1px 边框 ×2
+
+        function copyLink(text, cb) {
           var ok = false;
           var ta = document.createElement('textarea');
           ta.value = text;
@@ -1336,22 +1394,78 @@
           document.body.removeChild(ta);
           if (ok) { cb(true); return; }
           if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(text).then(function () { cb(true); }, function () { cb(false); });
+            var settled = false;
+            var settle = function (v) { if (settled) return; settled = true; cb(v); };
+            try {
+              navigator.clipboard.writeText(text).then(function () { settle(true); }, function () { settle(false); });
+            } catch (e) { settle(false); }
+            setTimeout(function () { settle(false); }, 600);   // 被拦截/无响应时保底
           } else cb(false);
         }
 
-        browserTip.addEventListener('click', function () {
-          copyText(TARGET_LINK, function (ok) {
-            tipText.textContent = ok ? '已复制，去浏览器粘贴打开' : '复制失败，请手动复制链接';
-            clearTimeout(tipTimer);
-            tipTimer = setTimeout(function () {
-              tipText.textContent = TIP_TEXT;
-              browserTip.classList.remove('copied');
-            }, 2200);
-            if (ok) browserTip.classList.add('copied');
+        function boxTo(face) {
+          tip.style.width = Math.round(face.offsetWidth + BORDER) + 'px';
+          tip.style.height = Math.round(face.offsetHeight + BORDER) + 'px';
+        }
+        function toBig(title, desc, copied) {
+          phase = 'big';
+          copiedFlag = !!copied;
+          bigTitleEl.textContent = title;
+          bigDescEl.textContent = desc;
+          tip.classList.toggle('copied', copiedFlag);
+          faceBig.style.width = Math.min(innerWidth - 32, 332) + 'px';
+          void faceBig.offsetHeight;      // 按新宽度排版后再量高度
+          faceSmall.classList.remove('on');
+          faceBig.classList.add('on');
+          tip.classList.add('big');
+          tip.classList.remove('small');
+          tip.style.borderRadius = '16px';
+          boxTo(faceBig);
+        }
+        function toSmall() {
+          phase = 'small';
+          faceBig.classList.remove('on');
+          faceSmall.classList.add('on');
+          tip.classList.remove('big');
+          tip.classList.add('small');
+          tip.style.borderRadius = '999px';
+          boxTo(faceSmall);
+        }
+        function scheduleSmall() {
+          clearTimeout(timer);
+          timer = setTimeout(function () {
+            if (phase === 'big') toSmall();
+          }, BIG_HOLD);
+        }
+        function openBig(title, desc, copied) {
+          toBig(title, desc, copied);
+          if (phase === 'big' && !tip.classList.contains('show')) {
+            void tip.offsetWidth;         // 先定格尺寸，再淡入上浮
+            tip.classList.add('show');
+          }
+          scheduleSmall();
+        }
+        function copyAndFeedback() {
+          copyLink(TARGET_URL, function (ok) {
+            openBig(ok ? DONE_TITLE : FAIL_TITLE, ok ? DONE_DESC : FAIL_DESC, ok);
           });
+        }
+
+        tip.addEventListener('click', copyAndFeedback);
+        tip.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Enter' || ev.key === ' ' || ev.keyCode === 13 || ev.keyCode === 32) {
+            ev.preventDefault();
+            copyAndFeedback();
+          }
         });
-      })();
+        window.addEventListener('resize', function () {
+          if (phase === 'big') toBig(bigTitleEl.textContent, bigDescEl.textContent, copiedFlag);
+          else if (phase === 'small') boxTo(faceSmall);
+        });
+
+        // 首次出现：大弹窗显示，3 秒后自动收缩回小胶囊
+        openBig(INIT_TITLE, INIT_DESC, false);
+      }
     })();
   </script>
 </body>
