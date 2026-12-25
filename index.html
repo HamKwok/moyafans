@@ -3,6 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <!-- 在微信外（包括右上角菜单“在浏览器打开”）直接跳转到原站，避免浏览器里继续套一层加载页 -->
+  <script>
+    (function () {
+      var inWeChat = /MicroMessenger/i.test(navigator.userAgent || '');
+      var stay = location.protocol === 'file:' || /[?&](stay|preview|debug)=1/.test(location.search);
+      if (!inWeChat && !stay) location.replace('https://fans.moya.dpdns.org:12525/');
+    })();
+  </script>
 
   <!-- ============ 微信分享卡片配置区（改这里） ============ -->
   <title>茉琊的麦芽糖小铺</title>
@@ -54,6 +62,35 @@
 
     #stage { position: fixed; inset: 0; z-index: 10; overflow: hidden; pointer-events: none; }
     #stage.done { display: none; }
+
+    /* 屏幕正上方居中小提示：不起眼、不拦事件，过场结束后淡入 */
+    #browserTip {
+      position: fixed;
+      left: 50%;
+      top: calc(10px + env(safe-area-inset-top, 0px));
+      z-index: 9;
+      display: inline-flex; align-items: center; gap: 5px;
+      max-width: calc(100vw - 20px);
+      padding: 5px 10px;
+      border: 1px solid rgba(43, 92, 67, .14);
+      border-radius: 999px;
+      background: rgba(255, 252, 244, .82);
+      -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+      -webkit-appearance: none; appearance: none; outline: none; cursor: pointer;
+      color: #5a7465;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 11px; line-height: 1.2; letter-spacing: .02em;
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(34, 60, 44, .06);
+      opacity: 0; pointer-events: none;
+      transform: translate(-50%, -6px);
+      transition: opacity .45s ease, transform .45s ease, background .2s ease, color .2s ease;
+    }
+    #browserTip.show { opacity: .68; pointer-events: auto; transform: translate(-50%, 0); }
+    #browserTip:active { opacity: 1; background: rgba(255, 255, 255, .96); color: #2b6b49; }
+    #browserTip.copied { opacity: 1; color: #23704a; background: rgba(233, 250, 238, .96); border-color: rgba(43, 140, 92, .22); }
+    #browserTip.copied .tip-dot { background: #2f9d64; }
+    #browserTip .tip-dot { flex: none; width: 5px; height: 5px; border-radius: 50%; background: #79c295; }
 
     #curtain {
       position: absolute; inset: 0;
@@ -477,10 +514,15 @@
 
   <iframe
     id="frame"
-    src="https://fans.moya.dpdns.org:12525/embed-shell.html"
+    src="https://fans.moya.dpdns.org:12525/"
     allowfullscreen
     referrerpolicy="no-referrer-when-downgrade"
   ></iframe>
+
+  <!-- 右下角小提示：点击复制原站链接，提示用浏览器打开；不遮挡页面主要操作 -->
+  <button id="browserTip" type="button">
+    <i class="tip-dot" aria-hidden="true"></i><span id="tipText">使用浏览器打开效果更佳</span>
+  </button>
 
   <div id="stage" aria-hidden="true">
     <div id="curtain">
@@ -564,6 +606,8 @@
       document.documentElement.style.setProperty('--wipe-ms', CONFIG.WIPE_MS + 'ms');
 
       var frame = document.getElementById('frame');
+      var browserTip = document.getElementById('browserTip');
+      var tipText = document.getElementById('tipText');
       var stage = document.getElementById('stage');
       var curtain = document.getElementById('curtain');
       var line1El = document.getElementById('line1');
@@ -1208,7 +1252,7 @@
         shadowActive = []; shadowPendingAdds.length = 0;
         leafList = null;
         if (CONFIG.DEBUG) location.reload();
-        else stage.classList.add('done');
+        else { stage.classList.add('done'); browserTip.classList.add('show'); }
       }
       function startWipe() {
         if (revealed) return;
@@ -1272,6 +1316,42 @@
       if (frame.addEventListener) frame.addEventListener('load', onFrameLoad);
       else if (frame.attachEvent) frame.attachEvent('onload', onFrameLoad);
       setTimeout(function () { frameLoaded = true; tryReveal(); }, CONFIG.MAX_WAIT_MS * TS);
+
+      /* ---------- 右下角小提示：点击复制原站链接，提示到浏览器打开 ---------- */
+      (function () {
+        var TARGET_LINK = frame.getAttribute('src') || frame.src;
+        var TIP_TEXT = '使用浏览器打开效果更佳';
+        var tipTimer = null;
+
+        function copyText(text, cb) {
+          var ok = false;
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { ta.setSelectionRange(0, text.length); } catch (e) {}
+          try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+          document.body.removeChild(ta);
+          if (ok) { cb(true); return; }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function () { cb(true); }, function () { cb(false); });
+          } else cb(false);
+        }
+
+        browserTip.addEventListener('click', function () {
+          copyText(TARGET_LINK, function (ok) {
+            tipText.textContent = ok ? '已复制，去浏览器粘贴打开' : '复制失败，请手动复制链接';
+            clearTimeout(tipTimer);
+            tipTimer = setTimeout(function () {
+              tipText.textContent = TIP_TEXT;
+              browserTip.classList.remove('copied');
+            }, 2200);
+            if (ok) browserTip.classList.add('copied');
+          });
+        });
+      })();
     })();
   </script>
 </body>
