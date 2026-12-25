@@ -1,384 +1,250 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>跳转测试 · 微信拦截绕过</title>
+  <title>iframe 嵌入测试 · 微信拦截排查</title>
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
       background: #f5f7fb;
       min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
       padding: 1.5rem;
     }
-
     .card {
-      max-width: 560px;
-      width: 100%;
-      background: #ffffff;
-      border-radius: 28px;
-      box-shadow: 0 20px 35px -8px rgba(0, 0, 0, 0.15), 0 10px 10px -6px rgba(0, 0, 0, 0.02);
-      padding: 2.2rem 1.8rem;
-      transition: all 0.2s ease;
-      border: 1px solid rgba(255, 255, 255, 0.5);
+      max-width: 720px;
+      margin: 0 auto;
+      background: #fff;
+      border-radius: 24px;
+      box-shadow: 0 20px 35px -8px rgba(0,0,0,.15);
+      padding: 1.8rem;
     }
-
-    h1 {
-      font-size: 1.9rem;
-      font-weight: 600;
-      letter-spacing: -0.02em;
-      color: #0b1e33;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 0.5rem;
-    }
-
-    h1 span {
-      background: #eef2ff;
-      font-size: 1.4rem;
-      padding: 6px 12px;
-      border-radius: 100px;
-      color: #2d4f8b;
-      font-weight: 500;
-    }
-
+    h1 { font-size: 1.6rem; color: #0b1e33; margin-bottom: .5rem; }
     .subhead {
-      color: #4b5b6c;
-      font-size: 1rem;
-      margin-bottom: 2rem;
-      border-left: 4px solid #3b7cff;
-      padding-left: 1rem;
-      background: #f9fcff;
-      border-radius: 0 8px 8px 0;
-      line-height: 1.5;
-      padding: 0.75rem 1rem;
+      color: #4b5b6c; font-size: .95rem; margin-bottom: 1.5rem;
+      border-left: 4px solid #3b7cff; padding: .6rem 1rem;
+      background: #f9fcff; border-radius: 0 8px 8px 0; line-height: 1.5;
     }
-
     .target-box {
-      background: #f0f4fe;
-      border-radius: 18px;
-      padding: 1.2rem 1.4rem;
-      margin: 1.5rem 0;
-      border: 1px dashed #9bb9f0;
-      transition: background 0.2s;
+      background: #f0f4fe; border-radius: 14px; padding: 1rem 1.2rem;
+      margin-bottom: 1.5rem; border: 1px dashed #9bb9f0;
     }
-
     .target-label {
-      font-size: 0.8rem;
-      text-transform: uppercase;
-      letter-spacing: 0.05em;
-      color: #1e3b6b;
-      font-weight: 600;
-      margin-bottom: 6px;
+      font-size: .75rem; text-transform: uppercase; letter-spacing: .05em;
+      color: #1e3b6b; font-weight: 600; margin-bottom: 4px;
     }
-
     .target-url {
-      font-family: 'SF Mono', 'Fira Code', monospace;
-      font-size: 1.1rem;
-      word-break: break-all;
-      background: #ffffff;
-      padding: 10px 14px;
-      border-radius: 12px;
-      border: 1px solid #cdddfc;
-      color: #0b2b5c;
-      font-weight: 500;
-      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.02);
+      font-family: 'SF Mono', monospace; font-size: 1rem; word-break: break-all;
+      background: #fff; padding: 8px 12px; border-radius: 10px;
+      border: 1px solid #cdddfc; color: #0b2b5c;
     }
-
-    .actions {
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-      margin-top: 2rem;
+    .tabs {
+      display: flex; gap: 8px; margin-bottom: 1rem; flex-wrap: wrap;
     }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      padding: 1rem 1.8rem;
-      font-size: 1.1rem;
-      font-weight: 600;
-      border-radius: 60px;
+    .tab {
+      padding: .55rem 1rem; border-radius: 40px; border: 1.5px solid #cbdae9;
+      background: #fff; color: #1e3b6b; font-weight: 600; font-size: .9rem;
+      cursor: pointer; transition: all .15s;
+    }
+    .tab.active {
+      background: #1a3a6b; color: #fff; border-color: #1a3a6b;
+    }
+    .frame-wrap {
+      position: relative;
+      width: 100%;
+      height: 480px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid #d0dff0;
+      background: #fafcff;
+    }
+    .frame-wrap iframe {
+      width: 100%;
+      height: 100%;
       border: none;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      text-decoration: none;
-      line-height: 1;
-      background: #ffffff;
-      color: #1e3b6b;
-      border: 1.5px solid #d0dff0;
-      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.02);
+      display: block;
     }
-
-    .btn-primary {
-      background: #1a3a6b;
-      color: white;
-      border: none;
-      box-shadow: 0 12px 18px -8px rgba(26, 58, 107, 0.3);
+    .overlay-hint {
+      position: absolute; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      background: rgba(245, 247, 251, .92);
+      color: #38536e; font-size: .95rem; text-align: center;
+      padding: 1.5rem; line-height: 1.7;
+      backdrop-filter: blur(2px);
     }
-
-    .btn-primary:hover,
-    .btn-primary:focus-visible {
-      background: #0f2b4f;
-      transform: scale(1.01);
-      box-shadow: 0 14px 22px -8px rgba(26, 58, 107, 0.4);
-    }
-
-    .btn-secondary {
-      background: #ffffff;
-      border: 1.5px solid #cbdae9;
-      color: #1e3b6b;
-    }
-
-    .btn-secondary:hover,
-    .btn-secondary:focus-visible {
-      background: #f6faff;
-      border-color: #8ea9cc;
-      transform: scale(1.01);
-    }
-
-    .btn i {
-      font-style: normal;
-      font-size: 1.2rem;
-    }
-
+    .overlay-hint.hidden { display: none; }
     .status {
-      margin-top: 1.8rem;
-      font-size: 0.9rem;
-      text-align: center;
-      border-radius: 40px;
-      padding: 0.6rem 1rem;
-      background: #eef3f9;
-      color: #38536e;
-      transition: background 0.2s, color 0.2s;
+      margin-top: 1.2rem; font-size: .9rem; text-align: center;
+      border-radius: 40px; padding: .6rem 1rem;
+      background: #eef3f9; color: #38536e;
       border: 1px solid transparent;
     }
-
-    .status.success {
-      background: #e4f3e6;
-      color: #1b6e2b;
-      border-color: #b1dbb6;
-    }
-
-    .status.warning {
-      background: #fff3dd;
-      color: #9a5e00;
-      border-color: #f7d9a0;
-    }
-
+    .status.success { background: #e4f3e6; color: #1b6e2b; border-color: #b1dbb6; }
+    .status.warning { background: #fff3dd; color: #9a5e00; border-color: #f7d9a0; }
     .footnote {
-      margin-top: 1.8rem;
-      font-size: 0.78rem;
-      color: #8395a9;
-      text-align: center;
-      border-top: 1px solid #e3ecf5;
-      padding-top: 1.3rem;
-      line-height: 1.6;
+      margin-top: 1.5rem; font-size: .78rem; color: #8395a9;
+      text-align: center; border-top: 1px solid #e3ecf5;
+      padding-top: 1.2rem; line-height: 1.6;
     }
-
-    .chip {
-      display: inline-block;
-      background: #e6eefc;
-      border-radius: 30px;
-      padding: 0.2rem 0.9rem;
-      font-size: 0.75rem;
-      font-weight: 500;
-      color: #245194;
-      margin-left: 6px;
+    .btn-row { display: flex; gap: 10px; margin-top: 1rem; flex-wrap: wrap; }
+    .btn {
+      flex: 1; min-width: 140px;
+      padding: .8rem 1.2rem; border-radius: 40px; font-weight: 600;
+      font-size: .95rem; cursor: pointer; border: none;
+      background: #1a3a6b; color: #fff;
     }
-
-    @media (max-width: 480px) {
-      .card {
-        padding: 1.6rem 1.2rem;
-      }
-      h1 {
-        font-size: 1.6rem;
-      }
-      .btn {
-        padding: 0.9rem 1.2rem;
-        font-size: 1rem;
-      }
-    }
-
-    /* 无外部依赖，纯CSS */
-    .icon-arrow {
-      display: inline-block;
-      width: 1.2rem;
-      height: 1.2rem;
-      background: currentColor;
-      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12h14M12 5l7 7-7 7' stroke='black' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center;
-      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12h14M12 5l7 7-7 7' stroke='black' stroke-width='2' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center;
-      mask-size: contain;
-      -webkit-mask-size: contain;
-    }
+    .btn.secondary { background: #fff; color: #1e3b6b; border: 1.5px solid #cbdae9; }
   </style>
 </head>
 <body>
   <div class="card">
-    <h1>
-      🚀 跳转测试
-      <span>GitHub Pages</span>
-    </h1>
+    <h1>🖼️ iframe 嵌入测试</h1>
     <div class="subhead">
-      测试通过 GitHub 页面跳转能否绕过微信域名拦截
+      把目标页面装进 iframe 里显示。如果微信拦截的是目标域名本身，iframe 里会空白或报错，但父页面（本页）不会跳走——这正好帮你判断拦截发生在哪一层。
     </div>
 
-    <!-- 目标链接信息 -->
     <div class="target-box">
       <div class="target-label">🎯 目标地址</div>
-      <div class="target-url" id="targetUrlDisplay">https://fans.moya.dpdns.org:12525/</div>
+      <div class="target-url" id="targetUrlDisplay"></div>
     </div>
 
-    <!-- 操作区域 -->
-    <div class="actions">
-      <!-- 主要跳转按钮：使用 location.href 直接跳转（模拟 JS 跳转） -->
-      <button class="btn btn-primary" id="jumpBtn">
-        <span>立即跳转 (JS 方式)</span>
-        <span class="icon-arrow" style="color: white;"></span>
-      </button>
-
-      <!-- 备用方式：meta refresh 跳转（新开标签页或当前页） -->
-      <button class="btn btn-secondary" id="metaRefreshBtn">
-        <span>⏱️ Meta Refresh 跳转 (当前页)</span>
-      </button>
-
-      <!-- 额外方式: window.open 新窗口 (可能被微信拦截但值得一试) -->
-      <button class="btn btn-secondary" id="openNewTabBtn">
-        <span>🪟 新窗口打开 (window.open)</span>
-      </button>
+    <div class="tabs">
+      <button class="tab active" data-mode="iframe">iframe 嵌入</button>
+      <button class="tab" data-mode="object">object 嵌入</button>
+      <button class="tab" data-mode="embed">embed 嵌入</button>
     </div>
 
-    <!-- 状态反馈 -->
-    <div class="status" id="statusMessage">
-      点击上方按钮测试跳转
+    <div class="frame-wrap">
+      <div class="overlay-hint" id="overlayHint">
+        点击下方按钮开始加载目标页面
+      </div>
+      <!-- 这里会动态插入 iframe / object / embed -->
+      <div id="embedContainer" style="width:100%;height:100%"></div>
     </div>
+
+    <div class="btn-row">
+      <button class="btn" id="loadBtn">▶ 加载嵌入内容</button>
+      <button class="btn secondary" id="reloadBtn">🔄 重新加载</button>
+    </div>
+
+    <div class="status" id="statusMessage">选择嵌入方式后点击"加载"</div>
 
     <div class="footnote">
-      ⚡ 本页面托管于 GitHub Pages · 仅用于技术测试<br>
-      微信可能拦截任何外部跳转，实际效果取决于客户端策略
+      ⚡ 托管于 GitHub Pages · 仅用于技术测试<br>
+      iframe 能否显示取决于目标站点的 X-Frame-Options / CSP 以及微信的拦截策略
     </div>
   </div>
 
   <script>
-    (function() {
-      // 目标链接 (可从页面中获取或者硬编码)
+    (function () {
       const TARGET_URL = 'https://fans.moya.dpdns.org:12525/';
-      
-      // DOM 元素
-      const targetUrlDisplay = document.getElementById('targetUrlDisplay');
-      const jumpBtn = document.getElementById('jumpBtn');
-      const metaRefreshBtn = document.getElementById('metaRefreshBtn');
-      const openNewTabBtn = document.getElementById('openNewTabBtn');
-      const statusMessage = document.getElementById('statusMessage');
 
-      // 显示目标链接 (确保显示一致)
+      const targetUrlDisplay = document.getElementById('targetUrlDisplay');
+      const embedContainer = document.getElementById('embedContainer');
+      const overlayHint = document.getElementById('overlayHint');
+      const loadBtn = document.getElementById('loadBtn');
+      const reloadBtn = document.getElementById('reloadBtn');
+      const statusMessage = document.getElementById('statusMessage');
+      const tabs = document.querySelectorAll('.tab');
+
+      let currentMode = 'iframe';
+
       targetUrlDisplay.textContent = TARGET_URL;
 
-      // 辅助函数: 更新状态消息
       function setStatus(text, type = 'default') {
         statusMessage.textContent = text;
-        statusMessage.className = 'status'; // 重置
-        if (type === 'success') {
-          statusMessage.classList.add('success');
-        } else if (type === 'warning') {
-          statusMessage.classList.add('warning');
-        }
+        statusMessage.className = 'status';
+        if (type === 'success') statusMessage.classList.add('success');
+        else if (type === 'warning') statusMessage.classList.add('warning');
       }
 
-      // 1. 使用 JS location.href 跳转 (最常用)
-      function jumpViaLocation() {
-        setStatus('⏳ 正在通过 JS 跳转...', 'default');
-        try {
-          // 直接跳转到目标链接
-          window.location.href = TARGET_URL;
-          // 注意: 如果跳转成功，下面的代码通常不会执行；但微信可能拦截并阻止跳转
-          // 我们设置一个超时来提示用户可能已被拦截
-          setTimeout(() => {
-            // 如果页面还在，说明可能跳转被阻止或延迟
-            setStatus('⚠️ 跳转可能已被微信拦截，或页面未离开。请检查是否允许打开外部链接。', 'warning');
-          }, 2000);
-        } catch (e) {
-          setStatus('❌ 跳转出错: ' + e.message, 'warning');
-        }
+      function clearEmbed() {
+        embedContainer.innerHTML = '';
+        overlayHint.classList.remove('hidden');
       }
 
-      // 2. Meta Refresh 方式 (通过动态插入 meta 标签实现当前页跳转)
-      function jumpViaMetaRefresh() {
-        setStatus('⏳ 正在通过 Meta Refresh 跳转...', 'default');
-        
-        // 移除已有的刷新 meta (避免重复)
-        const existingMeta = document.querySelector('meta[http-equiv="refresh"]');
-        if (existingMeta) {
-          existingMeta.remove();
-        }
+      function buildIframe() {
+        const iframe = document.createElement('iframe');
+        iframe.src = TARGET_URL;
+        iframe.setAttribute('allowfullscreen', '');
+        iframe.setAttribute('referrerpolicy', 'no-referrer-when-downgrade');
+        iframe.onload = () => {
+          // 注意：跨域 iframe 的 onload 只表示"请求完成"，不代表内容真的加载成功
+          setStatus('✅ iframe 请求已完成（若框内空白，说明被 X-Frame-Options/CSP 或微信拦截）', 'success');
+        };
+        iframe.onerror = () => {
+          setStatus('❌ iframe 加载出错', 'warning');
+        };
+        return iframe;
+      }
 
-        // 创建新的 meta 标签，设置为 1 秒后跳转（留一点时间给用户看到状态，也可设为 0）
-        const meta = document.createElement('meta');
-        meta.httpEquiv = 'refresh';
-        meta.content = `0; url=${TARGET_URL}`;
-        document.head.appendChild(meta);
+      function buildObject() {
+        const obj = document.createElement('object');
+        obj.data = TARGET_URL;
+        obj.type = 'text/html';
+        obj.style.width = '100%';
+        obj.style.height = '100%';
+        obj.innerHTML = '<p style="padding:1rem;color:#38536e;">object 嵌入不支持或已被拦截。</p>';
+        return obj;
+      }
 
-        // 由于 meta refresh 不一定会阻止后续 JS，设置一个检查
+      function buildEmbed() {
+        const emb = document.createElement('embed');
+        emb.src = TARGET_URL;
+        emb.type = 'text/html';
+        emb.style.width = '100%';
+        emb.style.height = '100%';
+        return emb;
+      }
+
+      function loadEmbed() {
+        clearEmbed();
+        overlayHint.classList.add('hidden');
+        setStatus('⏳ 正在加载 ' + currentMode + ' 嵌入...', 'default');
+
+        let el;
+        if (currentMode === 'iframe') el = buildIframe();
+        else if (currentMode === 'object') el = buildObject();
+        else el = buildEmbed();
+
+        embedContainer.appendChild(el);
+
+        // 3 秒后如果页面还在，给一个提示
         setTimeout(() => {
-          // 如果页面仍然存在，说明可能没跳转成功
-          if (!document.hidden) {
-            setStatus('⚠️ Meta Refresh 可能被拦截或未生效，请手动点击链接。', 'warning');
-          }
-        }, 1500);
-      }
-
-      // 3. 新窗口打开 (window.open)
-      function jumpViaNewTab() {
-        setStatus('⏳ 尝试在新窗口打开目标...', 'default');
-        try {
-          const newWin = window.open(TARGET_URL, '_blank');
-          if (!newWin || newWin.closed || typeof newWin.closed === 'undefined') {
-            // 弹出窗口被阻止
-            setStatus('⚠️ 新窗口被拦截 (可能被微信或浏览器弹窗拦截)。请尝试其他方式。', 'warning');
+          if (currentMode === 'iframe') {
+            setStatus('🔍 3 秒后页面仍在。若框内空白/报错，说明目标被拦截或禁止被嵌入。', 'warning');
           } else {
-            // 窗口打开成功
-            setStatus('✅ 新窗口已尝试打开。如果微信未拦截，应该能看到目标页面。', 'success');
-            // 由于新窗口可能被拦截但依然返回非null，我们加一个友好的提醒
-            // 某些情况下微信内置浏览器会阻止 window.open 但不会返回 null
-            setTimeout(() => {
-              if (newWin && !newWin.closed) {
-                // 窗口还开着，也许已经跳转成功，不用再更新状态避免干扰
-              }
-            }, 1000);
+            setStatus('🔍 若框内空白，说明 ' + currentMode + ' 嵌入不被支持或被拦截。', 'warning');
           }
-        } catch (e) {
-          setStatus('❌ 打开新窗口失败: ' + e.message, 'warning');
+        }, 3000);
+      }
+
+      // 切换嵌入方式
+      tabs.forEach(tab => {
+        tab.addEventListener('click', () => {
+          tabs.forEach(t => t.classList.remove('active'));
+          tab.classList.add('active');
+          currentMode = tab.dataset.mode;
+          clearEmbed();
+          overlayHint.textContent = '已切换为 ' + currentMode + ' 方式，点击"加载嵌入内容"开始';
+          setStatus('已选择 ' + currentMode + ' 方式', 'default');
+        });
+      });
+
+      loadBtn.addEventListener('click', loadEmbed);
+      reloadBtn.addEventListener('click', () => {
+        if (embedContainer.children.length === 0) {
+          setStatus('请先点击"加载嵌入内容"', 'default');
+          return;
         }
-      }
+        loadEmbed();
+      });
 
-      // 绑定事件
-      jumpBtn.addEventListener('click', jumpViaLocation);
-      metaRefreshBtn.addEventListener('click', jumpViaMetaRefresh);
-      openNewTabBtn.addEventListener('click', jumpViaNewTab);
-
-      // 额外说明: 也可通过页面加载直接跳转 (但为了测试，交给用户手动触发)
-      // 按需启用下方注释可让页面自动跳转 (风险: 用户看不到界面)
-      // window.location.href = TARGET_URL;
-
-      // 小细节: 如果用户想要知道当前页面是否在 iframe 里 (微信可能使用 iframe)
-      // 不强制检查，只是提供信息
+      // 检测是否在 iframe 中运行
       if (window.top !== window.self) {
-        // 在 iframe 中，跳转可能受限
-        console.log('页面在 iframe 中运行，跳转可能受限制');
+        console.log('本页运行在 iframe 中，嵌套行为可能受限');
       }
-
     })();
   </script>
 </body>
